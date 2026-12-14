@@ -1,0 +1,27 @@
+<a
+  href="{% url 'ledger_calendar:home' %}?year={{ month_data.year }}&amp;month={{ month_data.month }}&amp;date={{ cell.local_date|date:'Y-m-d' }}&amp;view={{ view_mode }}"
+  class="calendar-cell {% if not cell.in_current_month %}calendar-cell--outside{% endif %} {% if cell.relation == 'future' %}calendar-cell--future{% endif %} {% if cell.relation == 'today' %}calendar-cell--today{% endif %} {% if cell.is_selected %}calendar-cell--selected{% endif %}"
+  aria-label="{{ cell.aria_label }}"
+  {% if cell.is_selected %}aria-current="date"{% endif %}
+>
+  <div class="calendar-cell-top">
+    <span class="calendar-day-num">{{ cell.local_date.day }}</span>
+    {% if cell.relation == "future" %}
+      <svg width="10" height="10" viewBox="0 0 5 5" aria-hidden="true" shape-rendering="crispEdges">
+        <rect x="1" y="0" width="3" height="1" fill="#171717"/>
+        <rect x="1" y="1" width="1" height="1" fill="#171717"/>
+        <rect x="3" y="1" width="1" height="1" fill="#171717"/>
+        <rect x="0" y="2" width="5" height="3" fill="#171717"/>
+      </svg>
+    {% endif %}
+  </div>
+
+  <div class="calendar-markers" aria-hidden="true">
+    {% if cell.has_practice %}
+      <span class="marker-practice" title="Practice logged"></span>
+    {% endif %}
+    {% if cell.has_reflection %}
+      <span class="marker-reflection" title="Reflection saved"></span>
+    {% endif %}
+  </div>
+</a>

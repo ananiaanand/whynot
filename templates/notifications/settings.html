@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Settings — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg">
+  <div class="ledger-stack" style="gap: var(--space-2);">
+    <span class="type-meta">Control &amp; Privacy</span>
+    <h1 class="type-screen">Settings</h1>
+  </div>
+
+  <!-- Profile Shortcut -->
+  <section class="ledger-card">
+    <a href="{% url 'accounts:profile' %}" class="btn btn--secondary">Edit profile</a>
+  </section>
+
+  <!-- Notification Schedule (PRD FR-08) -->
+  <section class="ledger-card">
+    <form method="post" class="ledger-stack">
+      {% csrf_token %}
+      <div class="ledger-row-between">
+        <span class="type-meta">Reminder Schedule ({{ profile.timezone }})</span>
+        <a href="{% url 'notifications:centre' %}" class="btn btn--secondary">Reminder centre</a>
+      </div>
+
+      <label class="checkbox-row">
+        {{ form.notifications_enabled }}
+        <strong>{{ form.notifications_enabled.label }}</strong>
+      </label>
+
+      <div class="schedule-row">
+        <label class="checkbox-row">{{ form.morning_enabled }} <span>{{ form.morning_enabled.label }}</span></label>
+        <div>{{ form.morning_time }}</div>
+      </div>
+
+      <div class="schedule-row">
+        <label class="checkbox-row">{{ form.evening_enabled }} <span>{{ form.evening_enabled.label }}</span></label>
+        <div>{{ form.evening_time }}</div>
+      </div>
+
+      <div class="schedule-row">
+        <label class="checkbox-row">{{ form.checkin_enabled }} <span>{{ form.checkin_enabled.label }}</span></label>
+        <div>{{ form.checkin_time }}</div>
+      </div>
+
+      <div class="schedule-row">
+        <label class="checkbox-row">{{ form.companion_enabled }} <span>{{ form.companion_enabled.label }}</span></label>
+        <div>{{ form.companion_time }}</div>
+      </div>
+
+      <div class="ledger-stack" style="gap: var(--space-2); padding-top: var(--space-2);">
+        <label class="checkbox-row">
+          {{ form.quiet_hours_enabled }}
+          <strong>{{ form.quiet_hours_enabled.label }}</strong>
+        </label>
+        <div class="ledger-row">
+          <div class="field-group" style="flex:1;">
+            <label class="field-label" for="{{ form.quiet_start.id_for_label }}">{{ form.quiet_start.label }}</label>
+            {{ form.quiet_start }}
+          </div>
+          <div class="field-group" style="flex:1;">
+            <label class="field-label" for="{{ form.quiet_end.id_for_label }}">{{ form.quiet_end.label }}</label>
+            {{ form.quiet_end }}
+          </div>
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        {{ form.browser_notifications_enabled }}
+        <span>{{ form.browser_notifications_enabled.label }}</span>
+      </label>
+
+      <button type="submit" class="btn btn--primary">Save reminder schedule</button>
+    </form>
+  </section>
+
+  <!-- Data Export (PRD FR-10) -->
+  <section class="ledger-card ledger-card--paper">
+    <div class="ledger-stack" style="gap: var(--space-3);">
+      <span class="type-meta">Portable Data Export</span>
+      <p class="type-body">
+        Your export includes your profile preferences, all active and archived skills, daily practice logs, daily reflections, 1,509-day journey baseline metadata, and reminder audit history.
+      </p>
+      <div class="ledger-row">
+        <a href="{% url 'notifications:export_json' %}" class="btn btn--primary">Download JSON export</a>
+        <a href="{% url 'notifications:export_csv' %}" class="btn btn--secondary">Download CSV bundle (.zip)</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Account Actions -->
+  <section class="ledger-card ledger-card--paper">
+    <div class="ledger-row">
+      <form method="post" action="{% url 'accounts:signout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn--secondary">Sign out</button>
+      </form>
+      <a href="{% url 'notifications:delete_account' %}" class="btn btn--destructive">Delete account</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

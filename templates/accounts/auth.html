@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}{% if mode == "signup" %}Create Ledger{% else %}Sign In{% endif %} — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg" style="padding-top: var(--space-4);">
+  <div class="ledger-stack" style="gap: var(--space-2);">
+    <div class="ledger-row">
+      <span style="color: var(--orange);">
+        {% include "partials/_pixel_mark.html" with icon="spark" size=16 %}
+      </span>
+      <span class="type-meta">Private Field Notebook</span>
+    </div>
+
+    <div class="hand-underline-wrap">
+      <h1 class="type-display">The Practice Ledger</h1>
+      <svg class="hand-underline-svg" viewBox="0 0 28 3" aria-hidden="true" shape-rendering="crispEdges">
+        <rect x="0" y="1" width="6" height="1" fill="#F26A21"/>
+        <rect x="6" y="0" width="8" height="1" fill="#F26A21"/>
+        <rect x="14" y="1" width="7" height="1" fill="#F26A21"/>
+        <rect x="21" y="2" width="7" height="1" fill="#F26A21"/>
+      </svg>
+    </div>
+
+    <p class="type-body">
+      A quiet place to record daily skill practice, reflect honestly, and track the long arc.
+    </p>
+  </div>
+
+  <section class="ledger-card">
+    <form method="post" novalidate class="ledger-stack">
+      {% csrf_token %}
+      <h2 class="type-section">
+        {% if mode == "signup" %}Create your ledger{% else %}Sign in to your ledger{% endif %}
+      </h2>
+
+      {% if form.non_field_errors %}
+        <div class="notice-box notice-box--warning" role="alert">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      {% for field in form %}
+        <div class="field-group">
+          <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+            <div class="field-error">{{ field.errors }}</div>
+          {% endif %}
+          {% if field.help_text %}
+            <p class="type-muted" style="font-size: 12px;">{{ field.help_text|striptags }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      <button type="submit" class="btn btn--primary btn--expand">
+        {% if mode == "signup" %}Create account{% else %}Sign in{% endif %}
+      </button>
+
+      {% if mode == "signup" %}
+        <a href="{% url 'accounts:signin' %}" class="btn btn--secondary btn--expand">
+          Already have a ledger? Sign in
+        </a>
+      {% else %}
+        <a href="{% url 'accounts:signup' %}" class="btn btn--secondary btn--expand">
+          New here? Create an account
+        </a>
+      {% endif %}
+    </form>
+  </section>
+</div>
+{% endblock %}

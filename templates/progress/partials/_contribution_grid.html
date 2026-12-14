@@ -1,0 +1,78 @@
+<div class="gh-graph-wrap">
+  <div class="ledger-row-between">
+    <span class="type-meta">{{ grid_data.total_completed_days }} past · {{ grid_data.orange_days_count }} upcoming</span>
+    <span class="type-meta">{{ grid_data.total_days }} days</span>
+  </div>
+
+  <div class="gh-bands" role="region" aria-label="1,509-day GitHub-style contribution block">
+    {% for band in grid_data.bands %}
+      <div class="gh-band">
+        <div class="gh-band-weekdays" aria-hidden="true">
+          <span class="gh-month-spacer"></span>
+          {% for wd in grid_data.weekday_rows %}
+            <span class="gh-weekday-label">{{ wd }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="gh-band-cols">
+          {% for col in band %}
+            <div class="gh-band-col">
+              <span class="gh-month-label" aria-hidden="true">{{ col.month_label }}</span>
+              {% for cell in col.slots %}
+                {% if cell is None %}
+                  <span class="gh-spacer" aria-hidden="true"></span>
+                {% elif cell.local_date and not cell.is_baseline %}
+                  <a
+                    href="{% url 'ledger_calendar:home' %}?year={{ cell.local_date.year }}&amp;month={{ cell.local_date.month }}&amp;date={{ cell.local_date|date:'Y-m-d' }}"
+                    class="jcell jcell--{{ cell.state }}"
+                    title="{{ cell.aria_label }}"
+                    aria-label="{{ cell.aria_label }}"
+                    data-cell-day="{{ cell.index }}"
+                  ></a>
+                {% else %}
+                  <button
+                    type="button"
+                    class="jcell jcell--{{ cell.state }}"
+                    title="{{ cell.aria_label }}"
+                    aria-label="{{ cell.aria_label }}"
+                    data-cell-day="{{ cell.index }}"
+                    data-cell-status="{{ cell.aria_label }}"
+                    {% if cell.local_date %}data-cell-url="{% url 'ledger_calendar:home' %}?year={{ cell.local_date.year }}&amp;month={{ cell.local_date.month }}&amp;date={{ cell.local_date|date:'Y-m-d' }}"{% endif %}
+                  ></button>
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="type-muted" style="font-size: 12px;" data-grid-announcement aria-live="polite"></div>
+
+  <div class="gh-footer">
+    <div class="ledger-row" style="gap: 10px;">
+      <span class="legend-item">
+        <span class="jcell jcell--completed_baseline" style="cursor:default;" aria-hidden="true"></span>
+        Past ({{ grid_data.total_completed_days }})
+      </span>
+      <span class="legend-item">
+        <span class="jcell jcell--upcoming" style="cursor:default;" aria-hidden="true"></span>
+        Upcoming ({{ grid_data.orange_days_count }})
+      </span>
+      <span class="legend-item">
+        <span class="jcell jcell--today_open" style="cursor:default;" aria-hidden="true"></span>
+        Today
+      </span>
+    </div>
+
+    <div class="gh-scale" aria-hidden="true">
+      <span class="type-meta" style="font-size:9px;">Past</span>
+      <span class="jcell jcell--missed" style="cursor:default;"></span>
+      <span class="jcell jcell--completed_baseline" style="cursor:default;"></span>
+      <span class="jcell jcell--soft_orange_sample" style="cursor:default;"></span>
+      <span class="jcell jcell--upcoming" style="cursor:default;"></span>
+      <span class="type-meta" style="font-size:9px;">Ahead</span>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Reminders — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg">
+  <div class="ledger-row-between">
+    <div class="ledger-stack" style="gap: 4px;">
+      <span class="type-meta">{{ server_today.header_label }}</span>
+      <h1 class="type-screen">Reminder centre</h1>
+    </div>
+    <a href="{% url 'notifications:settings' %}" class="btn btn--secondary">Schedule settings</a>
+  </div>
+
+  <section class="ledger-card ledger-card--paper">
+    <div class="ledger-stack" style="gap: var(--space-2);">
+      <div class="ledger-row-between">
+        <span class="type-meta">Today's check-in eligibility</span>
+        {% if day_completion.is_complete %}
+          <span class="stamp-badge stamp-badge--success">Complete · 22:00 suppressed</span>
+        {% else %}
+          <span class="stamp-badge stamp-badge--orange">Open today</span>
+        {% endif %}
+      </div>
+      <p class="type-body">
+        {% if day_completion.is_complete %}
+          You already recorded a qualifying update today, so the 22:00 check-in and 22:30 follow-up are automatically suppressed.
+        {% else %}
+          If no skill log or field note is recorded by {{ prefs.checkin_time|time:"H:i" }} ({{ server_today.timezone_name }}), a gentle check-in appears here.
+        {% endif %}
+      </p>
+    </div>
+  </section>
+
+  <section class="ledger-card">
+    <div class="ledger-stack" style="gap: var(--space-3);">
+      <div class="ledger-row-between">
+        <span class="type-meta">Browser notification status</span>
+        <span class="stamp-badge" data-browser-notif-state>Checking...</span>
+      </div>
+      <p class="type-muted">
+        Even if browser or OS notifications are blocked, all scheduled messages appear safely here in your in-app Reminder Centre.
+      </p>
+      <div>
+        <button type="button" class="btn btn--secondary" data-request-notif-permission>
+          Enable browser notifications
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="ledger-stack" aria-labelledby="active-reminders-heading">
+    <h2 id="active-reminders-heading" class="type-section">Active today</h2>
+    {% if active_today %}
+      {% for ev in active_today %}
+        <article class="ledger-card">
+          <div class="ledger-stack" style="gap: var(--space-3);">
+            <div class="ledger-row-between">
+              <span class="stamp-badge stamp-badge--orange">{{ ev.get_kind_display }}</span>
+              <span class="type-meta">{{ ev.created_at|date:"H:i" }} UTC</span>
+            </div>
+            <p class="type-body">{{ ev.message_body }}</p>
+            <div class="ledger-row">
+              <form method="post" action="{% url 'notifications:acknowledge' event_id=ev.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn--primary">Acknowledge</button>
+              </form>
+              <form method="post" action="{% url 'notifications:dismiss' event_id=ev.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn--secondary">Dismiss</button>
+              </form>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    {% else %}
+      <div class="ledger-card ledger-card--paper">
+        <p class="type-muted">No pending reminders right now.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="ledger-stack" aria-labelledby="reminder-history-heading">
+    <h2 id="reminder-history-heading" class="type-section">Recent delivery log</h2>
+    {% if recent_events %}
+      <div class="ledger-stack">
+        {% for ev in recent_events %}
+          <article class="ledger-card ledger-card--paper">
+            <div class="ledger-row-between">
+              <span class="type-meta">{{ ev.local_date|date:"d M Y"|upper }} · {{ ev.get_kind_display }}</span>
+              <span class="stamp-badge">{{ ev.get_status_display }}</span>
+            </div>
+            <p class="type-muted" style="margin-top: 6px;">{{ ev.message_body }}</p>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="ledger-card ledger-card--paper">
+        <p class="type-muted">No reminder events recorded yet.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var badge = document.querySelector('[data-browser-notif-state]');
+    var btn = document.querySelector('[data-request-notif-permission]');
+    if (!badge || !btn) return;
+
+    function syncPermissionState() {
+      if (!('Notification' in window)) {
+        badge.textContent = 'Unsupported in this browser';
+        btn.disabled = true;
+        return;
+      }
+      badge.textContent = Notification.permission.toUpperCase();
+    }
+
+    syncPermissionState();
+    btn.addEventListener('click', function () {
+      if (!('Notification' in window)) return;
+      Notification.requestPermission().then(function () {
+        syncPermissionState();
+      });
+    });
+  })();
+</script>
+{% endblock %}

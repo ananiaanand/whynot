@@ -1,0 +1,28 @@
+<div class="companion-bubble">
+  <div class="ledger-stack" style="gap: var(--space-3);">
+    <div class="ledger-row-between">
+      <span class="stamp-badge stamp-badge--orange">{{ state|upper }}</span>
+      {% if message %}
+        <form method="post" action="{% url 'companion:report' message_id=message.id %}">
+          {% csrf_token %}
+          <button type="submit" class="tz-chip" title="Flag unhelpful or harsh reply">Report</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <p class="type-body">
+      <strong>
+        {% if message %}{{ message.content }}{% else %}Hey, pause a second. What got in the way today? Let's choose one small next step.{% endif %}
+      </strong>
+    </p>
+
+    {% if message and message.suggested_action %}
+      <div class="ledger-row">
+        {% if lead_skill and not day_completion.is_complete %}
+          <a href="{% url 'daily_log:log_today' skill_id=lead_skill.id %}" class="btn btn--primary">{{ message.suggested_action }}</a>
+        {% endif %}
+        <a href="{% url 'reflections:home' %}" class="btn btn--secondary">Write today's field note</a>
+      </div>
+    {% endif %}
+  </div>
+</div>

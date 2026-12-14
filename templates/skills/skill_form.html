@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit {{ skill.name }}{% else %}Add Skill{% endif %} — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg">
+  <div class="ledger-stack" style="gap: var(--space-2);">
+    <span class="type-meta">{% if is_edit %}Edit skill{% else %}New skill{% endif %}</span>
+    <h1 class="type-screen">
+      {% if is_edit %}{{ skill.name }}{% else %}Add a skill to practise{% endif %}
+    </h1>
+  </div>
+
+  <section class="ledger-card">
+    <form method="post" novalidate class="ledger-stack">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="notice-box notice-box--warning" role="alert">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      {% for field in form %}
+        <div class="field-group">
+          <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+            <div class="field-error">{{ field.errors }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      <div class="ledger-row">
+        <button type="submit" class="btn btn--primary">
+          {% if is_edit %}Save changes{% else %}Create skill{% endif %}
+        </button>
+        <a href="{% if is_edit %}{% url 'skills:detail' skill_id=skill.id %}{% else %}{% url 'skills:list' %}{% endif %}" class="btn btn--secondary">
+          Cancel
+        </a>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

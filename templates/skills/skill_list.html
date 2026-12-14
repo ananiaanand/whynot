@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Your Skills — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg">
+  <div class="ledger-row-between">
+    <div class="ledger-stack" style="gap: 4px;">
+      <span class="type-meta">Skill Registry</span>
+      <h1 class="type-screen">Your skills</h1>
+    </div>
+    <a href="{% url 'skills:create' %}" class="btn btn--primary">Add skill</a>
+  </div>
+
+  {% if active_cards %}
+    <section class="ledger-stack" aria-label="Active skills">
+      {% for card in active_cards %}
+        {% include "skills/partials/_skill_card.html" with card=card show_manage_actions=True %}
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="ledger-card">
+      <div class="ledger-stack">
+        <p class="type-body">No active skills yet.</p>
+        <div>
+          <a href="{% url 'skills:create' %}" class="btn btn--primary">Add skill</a>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if archived_cards %}
+    <details class="archived-details">
+      <summary class="archived-summary">
+        <span>Archived skills ({{ archived_cards|length }})</span>
+        <span>Toggle</span>
+      </summary>
+      <div class="ledger-stack" style="margin-top: var(--space-3);">
+        {% for card in archived_cards %}
+          {% include "skills/partials/_skill_card.html" with card=card show_manage_actions=True %}
+        {% endfor %}
+      </div>
+    </details>
+  {% endif %}
+</div>
+{% endblock %}

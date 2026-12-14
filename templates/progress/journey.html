@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}1,509 Days — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg">
+  <section class="ledger-stack" style="gap: var(--space-2);">
+    <span class="type-meta">Long-Arc Tracker</span>
+    <div class="hand-underline-wrap">
+      <h1 class="type-display">1,509 days</h1>
+      <svg class="hand-underline-svg" viewBox="0 0 28 3" aria-hidden="true" shape-rendering="crispEdges">
+        <rect x="0" y="1" width="6" height="1" fill="#F26A21"/>
+        <rect x="6" y="0" width="8" height="1" fill="#F26A21"/>
+        <rect x="14" y="1" width="7" height="1" fill="#F26A21"/>
+        <rect x="21" y="2" width="7" height="1" fill="#F26A21"/>
+      </svg>
+    </div>
+    <p class="type-body">
+      {{ grid_data.baseline_days }} historical baseline cells in grey plus {{ grid_data.total_days|add:"-1022" }} forward days in orange. Today's cell turns grey only when you record a qualifying update.
+    </p>
+  </section>
+
+  <section class="ledger-card">
+    {% include "progress/partials/_contribution_grid.html" with grid_data=grid_data %}
+  </section>
+
+  <section class="ledger-card ledger-card--paper">
+    <div class="ledger-stack" style="gap: var(--space-2);">
+      <span class="stamp-badge">BASELINE NOTE</span>
+      <p class="type-body">
+        The initial {{ grid_data.baseline_days }} grey squares represent an imported visual baseline ({{ grid_data.baseline.get_status_display|lower }}) and are not fabricated as verified daily skill logs.
+        Elapsed days without a skill entry or saved reflection stay uncompleted rather than auto-completing with time.
+      </p>
+    </div>
+  </section>
+
+  <section class="ledger-stack" aria-labelledby="milestones-heading">
+    <h2 id="milestones-heading" class="type-section">Milestones</h2>
+    <div class="milestone-grid">
+      {% for item in grid_data.milestones %}
+        <article class="milestone-quote {% if item.reached %}is-reached{% endif %}">
+          <div class="ledger-stack" style="gap: 4px;">
+            <div class="ledger-row-between">
+              <span class="type-section">{{ item.title }}</span>
+              <span class="stamp-badge {% if item.reached %}stamp-badge--success{% endif %}">
+                {% if item.reached %}Reached{% else %}Ahead{% endif %}
+              </span>
+            </div>
+            <p class="type-muted">{{ item.subtitle }}</p>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="ledger-card">
+    <form method="post" class="ledger-stack">
+      {% csrf_token %}
+      <span class="type-meta">Baseline Calendar Anchor</span>
+      <div class="field-group">
+        <label class="field-label" for="{{ form.start_date.id_for_label }}">{{ form.start_date.label }}</label>
+        {{ form.start_date }}
+        {% if form.start_date.help_text %}
+          <p class="type-muted">{{ form.start_date.help_text }}</p>
+        {% endif %}
+        {% if form.start_date.errors %}
+          <div class="field-error">{{ form.start_date.errors }}</div>
+        {% endif %}
+      </div>
+      <div>
+        <button type="submit" class="btn btn--secondary">Save baseline start date</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var box = document.querySelector('[data-grid-announcement]');
+    if (!box) return;
+    document.querySelectorAll('[data-cell-status]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        box.textContent = btn.getAttribute('data-cell-status') || '';
+        var targetUrl = btn.getAttribute('data-cell-url');
+        if (targetUrl) {
+          window.location.href = targetUrl;
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}

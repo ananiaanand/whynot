@@ -1,0 +1,53 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}The Practice Ledger{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/practice_ledger.css' %}">
+</head>
+<body class="{% if user_profile and user_profile.reduced_motion_override %}reduced-motion{% endif %}">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  {% if request.user.is_authenticated and user_profile and user_profile.timezone_confirmed %}
+    <header class="ledger-topbar">
+      <div class="ledger-topbar-inner">
+        <a href="{% url 'skills:today' %}" class="ledger-brand">
+          {% include "partials/_pixel_mark.html" with icon="spark" size=18 %}
+          <span>Practice Ledger</span>
+        </a>
+        <nav class="ledger-nav" aria-label="Primary navigation">
+          <a href="{% url 'skills:today' %}" class="nav-link {% if request.resolver_match.url_name == 'today' %}is-active{% endif %}">Today</a>
+          <a href="{% url 'skills:list' %}" class="nav-link {% if request.resolver_match.app_name == 'skills' and request.resolver_match.url_name != 'today' %}is-active{% endif %}">Skills</a>
+          <a href="{% url 'reflections:home' %}" class="nav-link {% if request.resolver_match.app_name == 'reflections' %}is-active{% endif %}">Reflections</a>
+          <a href="{% url 'ledger_calendar:home' %}" class="nav-link {% if request.resolver_match.app_name == 'ledger_calendar' %}is-active{% endif %}">Calendar</a>
+          <a href="{% url 'companion:home' %}" class="nav-link {% if request.resolver_match.app_name == 'companion' %}is-active{% endif %}">Companion</a>
+          <a href="{% url 'notifications:centre' %}" class="nav-link {% if request.resolver_match.app_name == 'notifications' and request.resolver_match.url_name == 'centre' %}is-active{% endif %}">
+            Reminders{% if active_reminders %} [{{ active_reminders|length }}]{% endif %}
+          </a>
+          <a href="{% url 'notifications:settings' %}" class="nav-link {% if request.resolver_match.app_name == 'notifications' and request.resolver_match.url_name != 'centre' or request.resolver_match.url_name == 'profile' %}is-active{% endif %}">Settings</a>
+        </nav>
+      </div>
+    </header>
+  {% endif %}
+
+  <main id="main-content" class="ledger-shell" tabindex="-1">
+    {% if messages %}
+      <div class="ledger-stack" style="margin-bottom: var(--space-4);" role="status" aria-live="polite">
+        {% for message in messages %}
+          <div class="notice-box {% if 'error' in message.tags or 'warning' in message.tags %}notice-box--warning{% else %}notice-box--success{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,74 @@
+{% with px_size=size|default:18 %}
+{% if icon == "book" %}
+<svg width="{{ px_size }}" height="{{ px_size }}" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges">
+  <rect x="0" y="1" width="3" height="6" fill="currentColor"/>
+  <rect x="5" y="1" width="3" height="6" fill="currentColor"/>
+  <rect x="3" y="2" width="2" height="5" fill="currentColor"/>
+  <rect x="1" y="2" width="1" height="4" fill="#FFFDF7"/>
+  <rect x="6" y="2" width="1" height="4" fill="#FFFDF7"/>
+</svg>
+{% elif icon == "code" %}
+<svg width="{{ px_size }}" height="{{ px_size }}" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges">
+  <rect x="2" y="1" width="1" height="1" fill="currentColor"/>
+  <rect x="1" y="2" width="1" height="1" fill="currentColor"/>
+  <rect x="0" y="3" width="1" height="2" fill="currentColor"/>
+  <rect x="1" y="5" width="1" height="1" fill="currentColor"/>
+  <rect x="2" y="6" width="1" height="1" fill="currentColor"/>
+  <rect x="5" y="1" width="1" height="1" fill="currentColor"/>
+  <rect x="6" y="2" width="1" height="1" fill="currentColor"/>
+  <rect x="7" y="3" width="1" height="2" fill="currentColor"/>
+  <rect x="6" y="5" width="1" height="1" fill="currentColor"/>
+  <rect x="5" y="6" width="1" height="1" fill="currentColor"/>
+</svg>
+{% elif icon == "music" %}
+<svg width="{{ px_size }}" height="{{ px_size }}" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges">
+  <rect x="3" y="0" width="4" height="2" fill="currentColor"/>
+  <rect x="3" y="2" width="1" height="4" fill="currentColor"/>
+  <rect x="6" y="2" width="1" height="3" fill="currentColor"/>
+  <rect x="1" y="5" width="3" height="2" fill="currentColor"/>
+  <rect x="4" y="4" width="3" height="2" fill="currentColor"/>
+</svg>
+{% elif icon == "pen" %}
+<svg width="{{ px_size }}" height="{{ px_size }}" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges">
+  <rect x="5" y="0" width="3" height="3" fill="currentColor"/>
+  <rect x="4" y="2" width="2" height="2" fill="currentColor"/>
+  <rect x="2" y="4" width="2" height="2" fill="currentColor"/>
+  <rect x="1" y="5" width="2" height="2" fill="currentColor"/>
+  <rect x="0" y="7" width="1" height="1" fill="currentColor"/>
+</svg>
+{% elif icon == "compass" %}
+<svg width="{{ px_size }}" height="{{ px_size }}" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges">
+  <rect x="2" y="0" width="4" height="1" fill="currentColor"/>
+  <rect x="1" y="1" width="1" height="1" fill="currentColor"/>
+  <rect x="6" y="1" width="1" height="1" fill="currentColor"/>
+  <rect x="0" y="2" width="1" height="4" fill="currentColor"/>
+  <rect x="7" y="2" width="1" height="4" fill="currentColor"/>
+  <rect x="3" y="3" width="2" height="2" fill="currentColor"/>
+  <rect x="1" y="6" width="1" height="1" fill="currentColor"/>
+  <rect x="6" y="6" width="1" height="1" fill="currentColor"/>
+  <rect x="2" y="7" width="4" height="1" fill="currentColor"/>
+</svg>
+{% elif icon == "leaf" %}
+<svg width="{{ px_size }}" height="{{ px_size }}" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges">
+  <rect x="3" y="0" width="4" height="2" fill="currentColor"/>
+  <rect x="2" y="1" width="5" height="3" fill="currentColor"/>
+  <rect x="1" y="3" width="4" height="2" fill="currentColor"/>
+  <rect x="1" y="5" width="2" height="2" fill="currentColor"/>
+  <rect x="0" y="7" width="1" height="1" fill="currentColor"/>
+</svg>
+{% elif icon == "grid" %}
+<svg width="{{ px_size }}" height="{{ px_size }}" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges">
+  <rect x="0" y="0" width="3" height="3" fill="currentColor"/>
+  <rect x="5" y="0" width="3" height="3" fill="currentColor"/>
+  <rect x="0" y="5" width="3" height="3" fill="currentColor"/>
+  <rect x="5" y="5" width="3" height="3" fill="currentColor"/>
+</svg>
+{% else %}
+<svg width="{{ px_size }}" height="{{ px_size }}" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges">
+  <rect x="3" y="0" width="2" height="8" fill="currentColor"/>
+  <rect x="0" y="3" width="8" height="2" fill="currentColor"/>
+  <rect x="2" y="2" width="4" height="4" fill="currentColor"/>
+  <rect x="3" y="3" width="2" height="2" fill="#FFFDF7"/>
+</svg>
+{% endif %}
+{% endwith %}

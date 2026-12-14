@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit Today's Practice{% else %}Log Today's Practice{% endif %} — {{ skill.name }}{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg">
+  <div class="ledger-row-between">
+    <a href="{% url 'skills:detail' skill_id=skill.id %}" class="btn btn--secondary">Back to skill</a>
+    <span class="type-meta">{{ server_today.header_label }}</span>
+  </div>
+
+  <div class="ledger-stack" style="gap: var(--space-2);">
+    <span class="type-meta">{% if is_edit %}Update today's entry{% else %}Today's practice{% endif %}</span>
+    <div class="hand-underline-wrap">
+      <h1 class="type-screen">{{ skill.name }}</h1>
+      <svg class="hand-underline-svg" viewBox="0 0 28 3" aria-hidden="true" shape-rendering="crispEdges">
+        <rect x="0" y="1" width="6" height="1" fill="#F26A21"/>
+        <rect x="6" y="0" width="8" height="1" fill="#F26A21"/>
+        <rect x="14" y="1" width="7" height="1" fill="#F26A21"/>
+        <rect x="21" y="2" width="7" height="1" fill="#F26A21"/>
+      </svg>
+    </div>
+  </div>
+
+  {% if conflict_error %}
+    <div class="notice-box notice-box--warning" role="alert">
+      <strong>{{ conflict_error }}</strong>
+      {% if existing_today and not is_edit %}
+        <div style="margin-top: var(--space-2);">
+          <a href="{% url 'daily_log:edit_today' skill_id=skill.id %}" class="btn btn--secondary">Edit today's entry ({{ existing_today.minutes }} min · {{ existing_today.rating }} of 5)</a>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if existing_today and not is_edit and not conflict_error %}
+    <section class="ledger-card">
+      <div class="ledger-stack">
+        <span class="stamp-badge stamp-badge--success">Already logged today</span>
+        <p class="type-progress-num">{{ existing_today.minutes }} <span class="type-meta">minutes</span></p>
+        <p class="type-body">Rating: {{ existing_today.rating }} of 5 stars</p>
+        {% if existing_today.note %}
+          <p class="type-muted">{{ existing_today.note }}</p>
+        {% endif %}
+        <div class="ledger-row">
+          <a href="{% url 'daily_log:edit_today' skill_id=skill.id %}" class="btn btn--primary">Edit today's entry</a>
+          <a href="{% url 'skills:detail' skill_id=skill.id %}" class="btn btn--secondary">View skill</a>
+        </div>
+      </div>
+    </section>
+  {% else %}
+    <section class="ledger-card">
+      <form method="post" novalidate class="ledger-stack">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="notice-box notice-box--warning" role="alert">
+            {{ form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.minutes.id_for_label }}">{{ form.minutes.label }}</label>
+          {% include "daily_log/partials/_minute_stepper.html" with field=form.minutes %}
+          {% if form.minutes.errors %}<div class="field-error">{{ form.minutes.errors }}</div>{% endif %}
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">{{ form.rating.label }}</span>
+          {% include "daily_log/partials/_star_rating.html" with field=form.rating %}
+          {% if form.rating.errors %}<div class="field-error">{{ form.rating.errors }}</div>{% endif %}
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+          {{ form.note }}
+          {% if form.note.errors %}<div class="field-error">{{ form.note.errors }}</div>{% endif %}
+        </div>
+
+        <button type="submit" class="btn btn--primary btn--expand">
+          {% if is_edit %}Save today's update{% else %}Record today's practice{% endif %}
+        </button>
+      </form>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('[data-minute-stepper]').forEach(function (stepper) {
+    var input = stepper.querySelector('input[type="number"]');
+    if (!input) return;
+
+    stepper.querySelectorAll('[data-step]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var delta = parseInt(btn.getAttribute('data-step'), 10) || 0;
+        var current = parseInt(input.value, 10);
+        if (isNaN(current)) current = 0;
+        var next = Math.max(1, Math.min(1440, current + delta));
+        input.value = String(next);
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-star-rating]').forEach(function (group) {
+    var options = group.querySelectorAll('[data-star-value]');
+    var textEl = group.querySelector('[data-star-text]');
+
+    function sync(selectedVal) {
+      options.forEach(function (opt) {
+        var val = parseInt(opt.getAttribute('data-star-value'), 10);
+        var active = val <= selectedVal;
+        opt.classList.toggle('is-selected', active);
+        var rects = opt.querySelectorAll('svg rect');
+        rects.forEach(function (r) {
+          if (r.getAttribute('fill') === '#FFFDF7' || r.getAttribute('data-star-core')) {
+            r.setAttribute('data-star-core', '1');
+            r.style.opacity = active ? '1' : '0';
+          }
+        });
+      });
+      if (textEl) {
+        textEl.textContent = selectedVal + ' of 5';
+      }
+    }
+
+    options.forEach(function (opt) {
+      var radio = opt.querySelector('input[type="radio"]');
+      if (!radio) return;
+      radio.addEventListener('change', function () {
+        if (radio.checked) {
+          sync(parseInt(radio.value, 10));
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

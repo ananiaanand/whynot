@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}Calendar · {{ month_data.month_label }} — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg">
+  <div class="ledger-row-between">
+    <div class="ledger-stack" style="gap: 4px;">
+      <span class="type-meta">Calendar &amp; History</span>
+      <h1 class="type-screen">{{ month_data.month_label }}</h1>
+    </div>
+
+    <div class="ledger-row">
+      <a
+        href="{% url 'ledger_calendar:home' %}?year={{ month_data.year }}&amp;month={{ month_data.month }}&amp;date={{ day_detail.local_date|date:'Y-m-d' }}&amp;view={% if view_mode == 'list' %}grid{% else %}list{% endif %}"
+        class="btn btn--secondary"
+      >
+        {% if view_mode == "list" %}Grid view{% else %}List view{% endif %}
+      </a>
+    </div>
+  </div>
+
+  <!-- Month Grid / Accessible List Card -->
+  <section class="ledger-card">
+    <div class="ledger-stack" style="gap: var(--space-3);">
+      <div class="ledger-row-between">
+        <div class="ledger-row">
+          <a
+            href="{% url 'ledger_calendar:home' %}?year={{ month_data.prev_year }}&amp;month={{ month_data.prev_month }}&amp;date={{ day_detail.local_date|date:'Y-m-d' }}&amp;view={{ view_mode }}"
+            class="btn btn--secondary"
+            aria-label="Previous month"
+          >&larr; Prev</a>
+          <a
+            href="{% url 'ledger_calendar:home' %}?year={{ server_today.local_date.year }}&amp;month={{ server_today.local_date.month }}&amp;date={{ server_today.local_date|date:'Y-m-d' }}&amp;view={{ view_mode }}"
+            class="btn btn--secondary"
+          >Today</a>
+          <a
+            href="{% url 'ledger_calendar:home' %}?year={{ month_data.next_year }}&amp;month={{ month_data.next_month }}&amp;date={{ day_detail.local_date|date:'Y-m-d' }}&amp;view={{ view_mode }}"
+            class="btn btn--secondary"
+            aria-label="Next month"
+          >Next &rarr;</a>
+        </div>
+
+        <span class="type-meta">
+          {{ month_data.active_days_count }} practice days · {{ month_data.total_month_minutes }} min
+        </span>
+      </div>
+
+      {% if view_mode == "list" %}
+        <div class="ledger-stack" style="gap: var(--space-2);" aria-label="Month day list">
+          {% for cell in month_data.month_days %}
+            <a
+              href="{% url 'ledger_calendar:home' %}?year={{ month_data.year }}&amp;month={{ month_data.month }}&amp;date={{ cell.local_date|date:'Y-m-d' }}&amp;view=list"
+              class="calendar-list-row {% if cell.is_selected %}is-selected{% endif %} {% if cell.relation == 'today' %}is-today{% endif %}"
+            >
+              <span class="type-meta">{{ cell.local_date|date:"D d M"|upper }}</span>
+              <span class="ledger-row">
+                {% if cell.relation == "future" %}
+                  <span class="stamp-badge stamp-badge--archived">Locked</span>
+                {% else %}
+                  {% if cell.has_practice %}
+                    <span class="stamp-badge stamp-badge--orange">{{ cell.total_minutes }} min</span>
+                  {% endif %}
+                  {% if cell.has_reflection %}
+                    <span class="stamp-badge stamp-badge--success">Note</span>
+                  {% endif %}
+                  {% if not cell.has_practice and not cell.has_reflection %}
+                    <span class="type-muted">No entries</span>
+                  {% endif %}
+                {% endif %}
+              </span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="calendar-header-row" aria-hidden="true">
+          {% for header in month_data.weekday_headers %}
+            <span class="type-meta">{{ header }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="calendar-grid" role="grid" aria-label="{{ month_data.month_label }}">
+          {% for week in month_data.weeks %}
+            {% for cell in week %}
+              {% include "ledger_calendar/partials/_calendar_day_cell.html" with cell=cell month_data=month_data view_mode=view_mode %}
+            {% endfor %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="calendar-legend" aria-label="Calendar legend">
+        <span class="legend-item">
+          <span class="marker-practice" aria-hidden="true"></span>
+          Practice logged
+        </span>
+        <span class="legend-item">
+          <span class="marker-reflection" aria-hidden="true"></span>
+          Field note saved
+        </span>
+        <span class="legend-item">
+          <span style="display:inline-block;width:12px;height:12px;border:2px solid var(--orange);border-radius:2px;" aria-hidden="true"></span>
+          Today (editable)
+        </span>
+        <span class="legend-item">
+          <svg width="10" height="10" viewBox="0 0 5 5" aria-hidden="true" shape-rendering="crispEdges">
+            <rect x="1" y="0" width="3" height="1" fill="#171717"/>
+            <rect x="1" y="1" width="1" height="1" fill="#171717"/>
+            <rect x="3" y="1" width="1" height="1" fill="#171717"/>
+            <rect x="0" y="2" width="5" height="3" fill="#171717"/>
+          </svg>
+          Future (locked)
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Selected Day Details Below Calendar (design.md §6-7) -->
+  {% if write_blocked_error %}
+    <div class="notice-box notice-box--warning" role="alert">
+      {{ write_blocked_error }}
+    </div>
+  {% endif %}
+
+  <section class="ledger-stack" aria-labelledby="selected-day-heading">
+    <div class="ledger-row-between">
+      <div class="ledger-stack" style="gap: 4px;">
+        <span class="type-meta">Selected date</span>
+        <h2 id="selected-day-heading" class="type-screen">{{ day_detail.local_date|date:"l · d M Y" }}</h2>
+      </div>
+
+      {% if day_detail.relation == "today" %}
+        <span class="stamp-badge stamp-badge--orange">TODAY · EDITABLE</span>
+      {% elif day_detail.relation == "past" %}
+        <span class="stamp-badge">READ ONLY</span>
+      {% else %}
+        <span class="stamp-badge stamp-badge--archived">LOCKED · AHEAD</span>
+      {% endif %}
+    </div>
+
+    {% if day_detail.relation == "future" %}
+      <div class="ledger-card ledger-card--paper">
+        <div class="ledger-stack" style="gap: var(--space-3);">
+          <div class="ledger-row">
+            <svg width="24" height="24" viewBox="0 0 5 5" aria-hidden="true" shape-rendering="crispEdges">
+              <rect x="1" y="0" width="3" height="1" fill="#171717"/>
+              <rect x="1" y="1" width="1" height="1" fill="#171717"/>
+              <rect x="3" y="1" width="1" height="1" fill="#171717"/>
+              <rect x="0" y="2" width="5" height="3" fill="#F26A21"/>
+            </svg>
+            <h3 class="type-section">Not yet — this day is ahead</h3>
+          </div>
+          <p class="type-body">{{ day_detail.locked_message }}</p>
+        </div>
+      </div>
+    {% else %}
+      {% if day_detail.locked_message %}
+        <div class="notice-box">
+          {{ day_detail.locked_message }}
+        </div>
+      {% endif %}
+
+      <!-- Practice Entries -->
+      <div class="ledger-stack">
+        <div class="ledger-row-between">
+          <h3 class="type-section">Practice entries</h3>
+          {% if day_detail.relation == "today" %}
+            <span class="type-meta">{{ day_detail.entries|length }} logged today</span>
+          {% else %}
+            <span class="stamp-badge">READ ONLY</span>
+          {% endif %}
+        </div>
+
+        {% if day_detail.entries %}
+          {% for entry in day_detail.entries %}
+            <article class="ledger-card {% if day_detail.relation == 'past' %}ledger-card--paper{% endif %}">
+              <div class="ledger-stack" style="gap: var(--space-2);">
+                <div class="ledger-row-between">
+                  <div class="ledger-row">
+                    <strong>{{ entry.skill.name }}</strong>
+                    {% if entry.skill.is_archived %}
+                      <span class="stamp-badge stamp-badge--archived">Archived</span>
+                    {% endif %}
+                  </div>
+                  <span class="stamp-badge stamp-badge--orange">{{ entry.minutes }} min · {{ entry.rating }} of 5 ★</span>
+                </div>
+                {% if entry.note %}
+                  <p class="type-body">{{ entry.note }}</p>
+                {% endif %}
+                <div class="ledger-row">
+                  <a href="{% url 'skills:detail' skill_id=entry.skill.id %}" class="btn btn--secondary">View skill</a>
+                  {% if day_detail.relation == "today" and not entry.skill.is_archived %}
+                    <a href="{% url 'daily_log:edit_today' skill_id=entry.skill.id %}" class="btn btn--secondary">Edit today</a>
+                  {% endif %}
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        {% else %}
+          <div class="ledger-card ledger-card--paper">
+            <p class="type-muted">
+              {% if day_detail.relation == "today" %}
+                No practice logged yet today.
+              {% else %}
+                No skill practice recorded on this date.
+              {% endif %}
+            </p>
+          </div>
+        {% endif %}
+
+        {% if day_detail.relation == "today" and day_detail.unlogged_active_skills %}
+          <div class="ledger-card">
+            <div class="ledger-stack" style="gap: var(--space-2);">
+              <span class="type-meta">Log remaining active skills for today</span>
+              <div class="ledger-row">
+                {% for skill in day_detail.unlogged_active_skills %}
+                  <a href="{% url 'daily_log:log_today' skill_id=skill.id %}" class="btn btn--primary">
+                    Log {{ skill.name }}
+                  </a>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Visually Distinct Daily Reflection (design.md §7) -->
+      <div class="field-note-surface">
+        <div class="ledger-stack" style="gap: var(--space-3);">
+          <div class="ledger-row-between">
+            <span class="stamp-badge stamp-badge--orange">FIELD NOTE</span>
+            {% if day_detail.relation == "past" %}
+              <span class="stamp-badge">READ ONLY</span>
+            {% elif day_detail.reflection %}
+              <span class="stamp-badge stamp-badge--success">Saved</span>
+            {% else %}
+              <span class="type-meta">Editable today</span>
+            {% endif %}
+          </div>
+
+          {% if day_detail.reflection %}
+            <p class="journal-readonly-body">{{ day_detail.reflection.body }}</p>
+          {% else %}
+            <p class="type-muted">
+              {% if day_detail.relation == "today" %}
+                No field note saved yet for today.
+              {% else %}
+                No field note was saved on this date.
+              {% endif %}
+            </p>
+          {% endif %}
+
+          {% if day_detail.relation == "today" %}
+            <div>
+              <a href="{% url 'reflections:home' %}" class="btn btn--primary">
+                {% if day_detail.reflection %}Edit today's field note{% else %}Write today's field note{% endif %}
+              </a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

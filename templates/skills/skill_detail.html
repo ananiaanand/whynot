@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}{{ skill.name }} — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg">
+  <div class="ledger-row-between">
+    <a href="{% url 'skills:list' %}" class="btn btn--secondary">Back to skills</a>
+    <span class="stamp-badge {% if skill.is_archived %}stamp-badge--archived{% else %}stamp-badge--orange{% endif %}">
+      {% if skill.is_archived %}Archived{% else %}Active{% endif %}
+    </span>
+  </div>
+
+  <section class="ledger-stack" style="gap: var(--space-2);">
+    <div class="ledger-row">
+      <div class="skill-icon-box skill-icon-box--{{ skill.accent_color }}">
+        {% include "partials/_pixel_mark.html" with icon=skill.icon size=18 %}
+      </div>
+      {% if skill.category %}
+        <span class="type-meta">{{ skill.category }}</span>
+      {% endif %}
+    </div>
+
+    <div class="hand-underline-wrap">
+      <h1 class="type-display">{{ skill.name }}</h1>
+      <svg class="hand-underline-svg" viewBox="0 0 28 3" aria-hidden="true" shape-rendering="crispEdges">
+        <rect x="0" y="1" width="6" height="1" fill="#F26A21"/>
+        <rect x="6" y="0" width="8" height="1" fill="#F26A21"/>
+        <rect x="14" y="1" width="7" height="1" fill="#F26A21"/>
+        <rect x="21" y="2" width="7" height="1" fill="#F26A21"/>
+      </svg>
+    </div>
+
+    {% if skill.description %}
+      <p class="type-body">{{ skill.description }}</p>
+    {% endif %}
+  </section>
+
+  <!-- Today's practice area at top (design.md §7) -->
+  <section class="ledger-card">
+    <div class="ledger-stack">
+      <div class="ledger-row-between">
+        <span class="type-meta">Today · {{ server_today.local_date|date:"d M Y"|upper }}</span>
+        {% if today_entry %}
+          <span class="stamp-badge stamp-badge--success">Logged today</span>
+        {% elif skill.is_archived %}
+          <span class="stamp-badge stamp-badge--archived">Archived</span>
+        {% else %}
+          <span class="stamp-badge stamp-badge--orange">Open</span>
+        {% endif %}
+      </div>
+
+      {% if skill.is_archived %}
+        <p class="type-body">
+          This skill is archived. Historical logs stay intact; reactivate it to record new practice today.
+        </p>
+        <form method="post" action="{% url 'skills:reactivate' skill_id=skill.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--primary">Reactivate skill</button>
+        </form>
+      {% elif today_entry %}
+        <p class="type-progress-num">{{ today_entry.minutes }} <span class="type-meta">minutes</span></p>
+        <p class="type-body">Rating: {{ today_entry.rating }} of 5 stars</p>
+        {% if today_entry.note %}
+          <p class="type-muted">{{ today_entry.note }}</p>
+        {% endif %}
+        <div>
+          <a href="{% url 'daily_log:edit_today' skill_id=skill.id %}" class="btn btn--secondary">Edit today's entry</a>
+        </div>
+      {% else %}
+        <p class="type-body">No practice logged yet today.</p>
+        <div>
+          <a href="{% url 'daily_log:log_today' skill_id=skill.id %}" class="btn btn--primary">Add today's practice</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Weekly totals and average rating (PRD FR-06) -->
+  <section class="ledger-card ledger-card--paper">
+    <div class="ledger-stack">
+      <div class="ledger-row-between">
+        <span class="type-meta">This week ({{ weekly.week_start|date:"d M" }} – {{ weekly.week_end|date:"d M" }})</span>
+        <div class="skill-weekly-strip" aria-label="7-day strip">
+          {% for day in weekly.days %}
+            <span
+              class="pixel-cell {% if day.is_logged %}pixel-cell--logged{% elif day.is_future %}pixel-cell--future{% endif %} {% if day.is_today %}pixel-cell--today{% endif %}"
+              title="{{ day.local_date|date:'D d M' }}"
+            ></span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div>
+          <p class="type-meta">Total minutes</p>
+          <p class="type-progress-num">{{ weekly.total_minutes }}</p>
+        </div>
+        <div>
+          <p class="type-meta">Practice days</p>
+          <p class="type-progress-num">{{ weekly.practice_days }}<span class="type-meta"> / 7</span></p>
+        </div>
+        <div>
+          <p class="type-meta">Avg rating</p>
+          <p class="type-progress-num">
+            {% if weekly.average_rating is not None %}{{ weekly.average_rating }}{% else %}—{% endif %}
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Historical records (strictly read-only, design.md §7) -->
+  <section class="ledger-stack" aria-labelledby="skill-history-heading">
+    <div class="ledger-row-between">
+      <h2 id="skill-history-heading" class="type-section">Past daily logs</h2>
+      <span class="stamp-badge">READ ONLY</span>
+    </div>
+
+    {% if history_entries %}
+      <div class="ledger-stack">
+        {% for entry in history_entries %}
+          <article class="ledger-card ledger-card--paper">
+            <div class="ledger-stack" style="gap: var(--space-2);">
+              <div class="ledger-row-between">
+                <span class="type-meta">{{ entry.local_date|date:"l · d M Y"|upper }}</span>
+                <span class="stamp-badge">{{ entry.minutes }} min · {{ entry.rating }} of 5 ★</span>
+              </div>
+              {% if entry.note %}
+                <p class="type-body">{{ entry.note }}</p>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="ledger-card ledger-card--paper">
+        <p class="type-muted">No historical entries for this skill yet.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="ledger-card ledger-card--paper">
+    <div class="ledger-row-between">
+      <span class="type-meta">Skill settings</span>
+      <div class="ledger-row">
+        <a href="{% url 'skills:edit' skill_id=skill.id %}" class="btn btn--secondary">Rename / edit</a>
+        {% if not skill.is_archived %}
+          <a href="{% url 'skills:archive' skill_id=skill.id %}" class="btn btn--destructive">Archive skill</a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

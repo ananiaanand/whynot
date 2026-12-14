@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Today — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack">
+  <!-- Whole 1,509-day block diagram directly above Today -->
+  <section class="ledger-card" style="padding: 12px;" aria-label="1,509-day progress block">
+    {% include "progress/partials/_contribution_grid.html" with grid_data=journey_grid %}
+  </section>
+
+  <section class="ledger-stack" style="gap: var(--space-2);">
+    <span class="type-meta">{{ server_today.header_label }}</span>
+    <h1 class="type-display">{{ greeting }}</h1>
+    <div class="hand-underline-wrap">
+      <p class="type-section">A little progress, recorded.</p>
+      <svg class="hand-underline-svg" viewBox="0 0 28 3" aria-hidden="true" shape-rendering="crispEdges">
+        <rect x="0" y="1" width="6" height="1" fill="#F26A21"/>
+        <rect x="6" y="0" width="8" height="1" fill="#F26A21"/>
+        <rect x="14" y="1" width="7" height="1" fill="#F26A21"/>
+        <rect x="21" y="2" width="7" height="1" fill="#F26A21"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="ledger-stack" aria-labelledby="today-skills-heading">
+    {% if skill_cards %}
+      <div class="ledger-row-between">
+        <h2 id="today-skills-heading" class="type-section">Active skills</h2>
+        <a href="{% url 'skills:create' %}" class="btn btn--secondary">Add skill</a>
+      </div>
+      <div class="ledger-stack">
+        {% for card in skill_cards %}
+          {% include "skills/partials/_skill_card.html" with card=card show_manage_actions=False %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="ledger-card">
+        <div class="ledger-row-between">
+          <p id="today-skills-heading" class="type-body">No skills added yet.</p>
+          <a href="{% url 'skills:create' %}" class="btn btn--primary">Add skill</a>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="field-note-surface" aria-labelledby="today-reflection-heading">
+    <div class="ledger-stack" style="gap: var(--space-3);">
+      <div class="ledger-row-between">
+        <span id="today-reflection-heading" class="stamp-badge stamp-badge--orange">TODAY'S FIELD NOTE</span>
+        {% if today_reflection %}
+          <span class="stamp-badge stamp-badge--success">Saved</span>
+        {% endif %}
+      </div>
+
+      {% if today_reflection %}
+        <p class="journal-readonly-body">{{ today_reflection.body|truncatechars:180 }}</p>
+        <div>
+          <a href="{% url 'reflections:home' %}" class="btn btn--secondary">Edit field note</a>
+        </div>
+      {% else %}
+        <div>
+          <a href="{% url 'reflections:home' %}" class="btn btn--primary">Write field note</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var box = document.querySelector('[data-grid-announcement]');
+    if (!box) return;
+    document.querySelectorAll('[data-cell-status]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        box.textContent = btn.getAttribute('data-cell-status') || '';
+        var targetUrl = btn.getAttribute('data-cell-url');
+        if (targetUrl) {
+          window.location.href = targetUrl;
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% with selected=field.value|stringformat:"s" %}
+<div class="ledger-stack" style="gap: 8px;" data-star-rating>
+  <div class="star-rating-row" role="radiogroup" aria-label="Self-rating from 1 to 5 stars">
+    {% for val, label in field.field.choices %}
+      {% with val_str=val|stringformat:"s" %}
+      <label class="star-option {% if val_str <= selected %}is-selected{% endif %}" data-star-value="{{ val }}" aria-label="{{ label }}">
+        <input
+          type="radio"
+          name="{{ field.html_name }}"
+          value="{{ val }}"
+          {% if val_str == selected %}checked{% endif %}
+          aria-label="{{ label }}"
+        >
+        <svg width="22" height="22" viewBox="0 0 9 9" aria-hidden="true" shape-rendering="crispEdges">
+          <rect x="4" y="0" width="1" height="9" fill="#171717"/>
+          <rect x="3" y="2" width="3" height="5" fill="#171717"/>
+          <rect x="0" y="3" width="9" height="2" fill="#171717"/>
+          <rect x="2" y="5" width="5" height="2" fill="#171717"/>
+          <rect x="1" y="7" width="2" height="2" fill="#171717"/>
+          <rect x="6" y="7" width="2" height="2" fill="#171717"/>
+          {% if val_str <= selected %}
+            <rect x="4" y="1" width="1" height="5" fill="#FFFDF7"/>
+            <rect x="2" y="4" width="5" height="1" fill="#FFFDF7"/>
+          {% endif %}
+        </svg>
+      </label>
+      {% endwith %}
+    {% endfor %}
+    <span class="type-meta" data-star-text>{{ selected|default:"4" }} of 5</span>
+  </div>
+</div>
+{% endwith %}

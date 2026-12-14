@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Account — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg">
+  <div class="ledger-stack" style="gap: var(--space-2);">
+    <span class="type-meta">Permanent Action</span>
+    <h1 class="type-screen">Delete your ledger account?</h1>
+    <p class="type-body">
+      This permanently deletes your account, skills, practice logs, reflections, baseline metadata, and reminder settings. Download an export first if you want to keep a copy.
+    </p>
+  </div>
+
+  <section class="ledger-card ledger-card--paper">
+    <div class="ledger-row-between">
+      <span class="type-meta">Recommended before deleting</span>
+      <a href="{% url 'notifications:export_json' %}" class="btn btn--secondary">Download JSON export</a>
+    </div>
+  </section>
+
+  <section class="ledger-card">
+    <form method="post" novalidate class="ledger-stack">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="notice-box notice-box--warning" role="alert">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      {% for field in form %}
+        <div class="field-group">
+          <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}
+        </div>
+      {% endfor %}
+
+      <div class="ledger-row">
+        <button type="submit" class="btn btn--destructive">Permanently delete account</button>
+        <a href="{% url 'notifications:settings' %}" class="btn btn--secondary">Cancel</a>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

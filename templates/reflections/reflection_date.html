@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Field Note · {% if target_date %}{{ target_date }}{% else %}{{ target_date_raw }}{% endif %} — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg">
+  <div class="ledger-row-between">
+    <a href="{% url 'reflections:home' %}" class="btn btn--secondary">Back to reflections</a>
+    {% if date_relation == "past" %}
+      <span class="stamp-badge">READ ONLY</span>
+    {% elif date_relation == "future" %}
+      <span class="stamp-badge stamp-badge--archived">LOCKED</span>
+    {% endif %}
+  </div>
+
+  {% if invalid_date %}
+    <section class="ledger-card">
+      <p class="type-body">That date format could not be read.</p>
+    </section>
+  {% elif date_relation == "future" %}
+    <section class="ledger-card ledger-card--paper">
+      <div class="ledger-stack">
+        <span class="type-meta">{{ target_date|date:"l · d M Y"|upper }}</span>
+        <h1 class="type-screen">Not yet — this day is ahead.</h1>
+        <p class="type-body">{{ locked_message }}</p>
+      </div>
+    </section>
+  {% else %}
+    <section class="field-note-surface">
+      <div class="ledger-stack">
+        <div class="ledger-row-between">
+          <span class="type-meta">{{ target_date|date:"l · d M Y"|upper }}</span>
+          <span class="stamp-badge">READ ONLY</span>
+        </div>
+        <p class="type-muted">{{ locked_message }}</p>
+        <hr class="divider-line">
+        {% if reflection %}
+          <p class="journal-readonly-body">{{ reflection.body }}</p>
+        {% else %}
+          <p class="type-muted">No field note was recorded on this date.</p>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

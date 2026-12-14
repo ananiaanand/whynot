@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}Companion — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg">
+  <div>
+    <h1 class="type-screen">Companion check-in</h1>
+  </div>
+
+  {% if not prefs.companion_enabled %}
+    <section class="ledger-card">
+      <div class="ledger-stack">
+        <span class="stamp-badge stamp-badge--archived">Companion disabled</span>
+        <p class="type-body">
+          You have turned off companion check-ins. Everything else in your ledger works normally.
+        </p>
+        <form method="post" action="{% url 'companion:controls' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="enable">
+          <button type="submit" class="btn btn--primary">Re-enable companion</button>
+        </form>
+      </div>
+    </section>
+  {% else %}
+    <!-- Character + Hand-Drawn Speech Bubble (design.md §6-7) -->
+    <section class="companion-stage">
+      {% include "companion/partials/_character_avatar.html" with state=conversation.character_state %}
+      {% include "companion/partials/_companion_bubble.html" with message=latest_companion_msg state=conversation.character_state lead_skill=lead_skill day_completion=day_completion %}
+    </section>
+
+    <!-- Visible Dismiss / Snooze / Mute Controls (PRD FR-09, AGENT §5) -->
+    <section class="ledger-card ledger-card--paper">
+      <div class="ledger-row">
+        <form method="post" action="{% url 'companion:controls' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="snooze">
+          <button type="submit" class="btn btn--secondary">Not now (snooze 30m)</button>
+        </form>
+
+        <form method="post" action="{% url 'companion:controls' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="{% if prefs.is_muted %}unmute{% else %}mute{% endif %}">
+          <button type="submit" class="btn btn--secondary">
+            {% if prefs.is_muted %}Unmute prompts{% else %}Mute prompts{% endif %}
+          </button>
+        </form>
+
+        <form method="post" action="{% url 'companion:controls' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="disable">
+          <button type="submit" class="btn btn--destructive">Disable companion</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Text Conversation Transcript, Input & Optional Voice Controls (design.md §6-7) -->
+    <section class="ledger-card">
+      <div class="ledger-stack">
+        <span class="type-meta">Today's conversation</span>
+
+        <div class="companion-transcript" aria-live="polite" data-companion-transcript>
+          {% for msg in history_messages %}
+            <div class="chat-msg chat-msg--{{ msg.role }}">
+              <span class="type-meta" style="font-size: 10px;">
+                {% if msg.role == "companion" %}Companion{% else %}You{% endif %}
+              </span>
+              <p class="type-body">{{ msg.content }}</p>
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if rate_error %}
+          <div class="notice-box notice-box--warning" role="alert">{{ rate_error }}</div>
+        {% endif %}
+
+        <form method="post" class="ledger-stack" style="gap: var(--space-2);" data-companion-form>
+          {% csrf_token %}
+          <div class="field-group">
+            <label class="field-label" for="{{ msg_form.content.id_for_label }}">{{ msg_form.content.label }}</label>
+            {{ msg_form.content }}
+            {% if msg_form.content.errors %}<div class="field-error">{{ msg_form.content.errors }}</div>{% endif %}
+          </div>
+
+          <div class="ledger-row">
+            <button type="submit" name="send_message" value="1" class="btn btn--primary">Send reply</button>
+          </div>
+        </form>
+
+        <!-- Voice Controls (secondary, opt-in per PRD §13.4 & design.md §6) -->
+        {% if prefs.voice_enabled %}
+          <div
+            class="voice-bar"
+            data-voice-controls
+            data-chat-url="{% url 'companion:chat_api' %}"
+            data-transcribe-url="{% url 'companion:voice_transcribe' %}"
+          >
+            <div class="ledger-row">
+              <span class="voice-state-badge" data-voice-state aria-live="polite">Microphone off</span>
+              <span class="type-muted" style="font-size: 13px;" data-voice-hint>Text chat is always ready below.</span>
+            </div>
+
+            <div class="ledger-row">
+              <button type="button" class="btn btn--secondary" data-mic-toggle>Start speaking</button>
+              <button type="button" class="btn btn--secondary" data-speak-latest>Read reply aloud</button>
+            </div>
+          </div>
+        {% else %}
+          <div class="voice-bar">
+            <span class="voice-state-badge">Microphone off</span>
+            <span class="type-muted" style="font-size: 13px;">Voice is off by default. Enable it in Companion Privacy below if you want to speak.</span>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- Privacy, Personalisation & Voice Opt-In (AGENT §5) -->
+    <section class="ledger-card ledger-card--paper">
+      <form method="post" action="{% url 'companion:controls' %}" class="ledger-stack">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_prefs">
+        <span class="type-meta">Companion Privacy &amp; Voice</span>
+        <p class="type-muted">
+          Replies run on the server. Private field notes stay excluded unless you opt in below.
+        </p>
+        <label class="checkbox-row">{{ pref_form.companion_enabled }} <span>{{ pref_form.companion_enabled.label }}</span></label>
+        <label class="checkbox-row">{{ pref_form.is_muted }} <span>{{ pref_form.is_muted.label }}</span></label>
+        <label class="checkbox-row">{{ pref_form.voice_enabled }} <span>{{ pref_form.voice_enabled.label }}</span></label>
+        <label class="checkbox-row">{{ pref_form.ai_personalization_enabled }} <span>{{ pref_form.ai_personalization_enabled.label }}</span></label>
+        <label class="checkbox-row">{{ pref_form.allow_external_ai }} <span>{{ pref_form.allow_external_ai.label }}</span></label>
+        <label class="checkbox-row">{{ pref_form.share_journal_context }} <span>{{ pref_form.share_journal_context.label }}</span></label>
+        <div>
+          <button type="submit" class="btn btn--secondary">Save privacy &amp; voice settings</button>
+        </div>
+      </form>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if prefs.voice_enabled %}
+<script>
+  (function () {
+    var voiceBar = document.querySelector('[data-voice-controls]');
+    if (!voiceBar) return;
+
+    var stateBadge = voiceBar.querySelector('[data-voice-state]');
+    var hintEl = voiceBar.querySelector('[data-voice-hint]');
+    var micBtn = voiceBar.querySelector('[data-mic-toggle]');
+    var speakBtn = voiceBar.querySelector('[data-speak-latest]');
+    var form = document.querySelector('[data-companion-form]');
+    var input = form ? form.querySelector('input[name="content"]') : null;
+    var csrfInput = form ? form.querySelector('input[name="csrfmiddlewaretoken"]') : null;
+    var transcript = document.querySelector('[data-companion-transcript]');
+    var chatUrl = voiceBar.getAttribute('data-chat-url');
+
+    var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var recognition = null;
+    var isListening = false;
+
+    function setVoiceState(label, modifier, hintText) {
+      if (stateBadge) {
+        stateBadge.textContent = label;
+        stateBadge.className = 'voice-state-badge' + (modifier ? ' ' + modifier : '');
+      }
+      if (hintEl && hintText) {
+        hintEl.textContent = hintText;
+      }
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window) || !text) {
+        setVoiceState('Microphone off', '', 'Text-to-speech is not available in this browser.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      var utterance = new SpeechSynthesisUtterance(text);
+      utterance.onstart = function () {
+        setVoiceState('Speaking', 'voice-state-badge--speaking', 'Reading companion reply aloud.');
+      };
+      utterance.onend = function () {
+        setVoiceState('Microphone off', '', 'Text chat is always ready below.');
+      };
+      utterance.onerror = function () {
+        setVoiceState('Microphone off', '', 'Could not play voice output.');
+      };
+      window.speechSynthesis.speak(utterance);
+    }
+
+    if (speakBtn) {
+      speakBtn.addEventListener('click', function () {
+        var botMessages = transcript ? transcript.querySelectorAll('.chat-msg--companion p') : [];
+        var lastText = botMessages.length ? botMessages[botMessages.length - 1].textContent : '';
+        speakText(lastText);
+      });
+    }
+
+    if (!micBtn) return;
+    if (!SpeechRecognition) {
+      micBtn.disabled = true;
+      setVoiceState('Microphone off', '', 'Browser speech recognition unavailable — type below anytime.');
+      return;
+    }
+
+    micBtn.addEventListener('click', function () {
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = function () {
+        isListening = true;
+        micBtn.textContent = 'Stop listening';
+        setVoiceState('Listening', 'voice-state-badge--listening', 'Speak naturally; pausing will send.');
+      };
+
+      recognition.onerror = function (event) {
+        isListening = false;
+        micBtn.textContent = 'Start speaking';
+        var denied = event.error === 'not-allowed' || event.error === 'service-not-allowed';
+        setVoiceState(
+          'Microphone off',
+          '',
+          denied
+            ? 'Microphone permission denied — use text chat below.'
+            : 'Could not hear clearly — try again or type below.'
+        );
+      };
+
+      recognition.onend = function () {
+        isListening = false;
+        micBtn.textContent = 'Start speaking';
+      };
+
+      recognition.onresult = function (event) {
+        var spoken = (event.results[0] && event.results[0][0] && event.results[0][0].transcript) || '';
+        if (!spoken.trim()) {
+          setVoiceState('Microphone off', '', 'No speech detected.');
+          return;
+        }
+        if (input) input.value = spoken;
+        setVoiceState('Processing', 'voice-state-badge--processing', 'Thinking through your reply...');
+
+        var body = new URLSearchParams();
+        body.set('content', spoken);
+        fetch(chatUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfInput ? csrfInput.value : ''
+          },
+          body: body.toString(),
+          credentials: 'same-origin'
+        })
+          .then(function (resp) {
+            if (!resp.ok) throw new Error('Chat request failed');
+            return resp.json();
+          })
+          .then(function (data) {
+            if (transcript) {
+              var uDiv = document.createElement('div');
+              uDiv.className = 'chat-msg chat-msg--user';
+              uDiv.innerHTML = '<span class="type-meta" style="font-size:10px;">You</span><p class="type-body"></p>';
+              uDiv.querySelector('p').textContent = data.user_message;
+
+              var cDiv = document.createElement('div');
+              cDiv.className = 'chat-msg chat-msg--companion';
+              cDiv.innerHTML = '<span class="type-meta" style="font-size:10px;">Companion</span><p class="type-body"></p>';
+              cDiv.querySelector('p').textContent = data.companion_message;
+
+              transcript.appendChild(uDiv);
+              transcript.appendChild(cDiv);
+              transcript.scrollTop = transcript.scrollHeight;
+            }
+            if (input) input.value = '';
+            speakText(data.companion_message);
+          })
+          .catch(function () {
+            setVoiceState('Microphone off', '', 'Voice turn failed — your text is preserved in the box.');
+          });
+      };
+
+      recognition.start();
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

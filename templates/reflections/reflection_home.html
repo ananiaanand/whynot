@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Reflections — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg">
+  <div class="ledger-stack" style="gap: var(--space-2);">
+    <span class="type-meta">{{ server_today.header_label }}</span>
+    <h1 class="type-screen">Daily reflection</h1>
+  </div>
+
+  <section class="field-note-surface">
+    <form
+      method="post"
+      action="{% url 'reflections:home' %}"
+      novalidate
+      class="ledger-stack"
+      data-reflection-form
+      data-autosave-url="{% url 'reflections:autosave' %}"
+      data-local-date="{{ server_today.local_date|date:'Y-m-d' }}"
+      data-draft-key="practice_ledger_reflection_{{ request.user.id }}_{{ server_today.local_date|date:'Y-m-d' }}"
+    >
+      {% csrf_token %}
+
+      <div class="ledger-row-between">
+        <span class="stamp-badge stamp-badge--orange">TODAY'S FIELD NOTE</span>
+        <span
+          class="save-state-pill {% if save_state == 'saved' %}save-state-pill--saved{% elif save_state == 'error' %}save-state-pill--error{% endif %}"
+          data-save-status
+          aria-live="polite"
+        >
+          {% if save_state == "saved" %}Saved{% elif save_state == "error" %}Error{% else %}Ready{% endif %}
+        </span>
+      </div>
+
+      {% if form.non_field_errors %}
+        <div class="notice-box notice-box--warning" role="alert">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="field-group">
+        <label class="field-label" for="{{ form.body.id_for_label }}" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);">
+          {{ form.body.label }}
+        </label>
+        <textarea
+          name="{{ form.body.html_name }}"
+          id="{{ form.body.id_for_label }}"
+          rows="6"
+          class="field-note-textarea"
+          placeholder="What felt clear today? What took effort? Leave an honest mark."
+        >{{ form.body.value|default_if_none:"" }}</textarea>
+        {% if form.body.errors %}<div class="field-error">{{ form.body.errors }}</div>{% endif %}
+      </div>
+
+      <div class="ledger-row-between">
+        <span class="type-muted" style="font-size: 13px;">
+          {% if today_reflection %}Last saved {{ today_reflection.updated_at|date:"H:i" }} UTC{% else %}Not saved yet today{% endif %}
+        </span>
+        <button type="submit" class="btn btn--primary">Save field note</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="ledger-stack" aria-labelledby="past-reflections-heading">
+    <div class="ledger-row-between">
+      <h2 id="past-reflections-heading" class="type-section">Past pages</h2>
+      <span class="stamp-badge">READ ONLY</span>
+    </div>
+
+    {% if past_reflections %}
+      <div class="ledger-stack">
+        {% for item in past_reflections %}
+          <article class="ledger-card ledger-card--paper">
+            <div class="ledger-stack" style="gap: var(--space-2);">
+              <div class="ledger-row-between">
+                <span class="type-meta">{{ item.local_date|date:"l · d M Y"|upper }}</span>
+                <span class="stamp-badge">READ ONLY</span>
+              </div>
+              <p class="journal-readonly-body">{{ item.body }}</p>
+              <div>
+                <a href="{% url 'reflections:by_date' target_date=item.local_date|date:'Y-m-d' %}" class="btn btn--secondary">Open page</a>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="ledger-card ledger-card--paper">
+        <p class="type-muted">Past reflections will collect here automatically as days turn.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var form = document.querySelector('[data-reflection-form]');
+    if (!form) return;
+
+    var textarea = form.querySelector('textarea');
+    var statusEl = form.querySelector('[data-save-status]');
+    var draftKey = form.getAttribute('data-draft-key');
+    var autosaveUrl = form.getAttribute('data-autosave-url');
+    var localDate = form.getAttribute('data-local-date');
+    var csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+    var timer = null;
+
+    function setStatus(label, modifier) {
+      if (!statusEl) return;
+      statusEl.textContent = label;
+      statusEl.className = 'save-state-pill' + (modifier ? ' ' + modifier : '');
+    }
+
+    try {
+      var savedDraft = localStorage.getItem(draftKey);
+      if (savedDraft && textarea && savedDraft.trim() !== textarea.value.trim()) {
+        if (!textarea.value.trim()) {
+          textarea.value = savedDraft;
+          setStatus('Offline draft', 'save-state-pill--offline');
+        }
+      }
+    } catch (e) {}
+
+    form.addEventListener('submit', function () {
+      try { localStorage.removeItem(draftKey); } catch (e) {}
+      setStatus('Saving...', '');
+    });
+
+    if (!textarea) return;
+    textarea.addEventListener('input', function () {
+      var text = textarea.value;
+      try { localStorage.setItem(draftKey, text); } catch (e) {}
+
+      if (timer) clearTimeout(timer);
+      if (!text.trim()) {
+        setStatus('Draft empty', '');
+        return;
+      }
+
+      setStatus('Saving...', '');
+      timer = setTimeout(function () {
+        var body = new URLSearchParams();
+        body.set('body', text);
+        body.set('local_date', localDate || '');
+
+        fetch(autosaveUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfInput ? csrfInput.value : ''
+          },
+          body: body.toString(),
+          credentials: 'same-origin'
+        })
+          .then(function (resp) {
+            if (!resp.ok) {
+              throw new Error('Save failed');
+            }
+            return resp.json();
+          })
+          .then(function () {
+            try { localStorage.removeItem(draftKey); } catch (e) {}
+            setStatus('Saved', 'save-state-pill--saved');
+          })
+          .catch(function () {
+            setStatus(navigator.onLine ? 'Error — kept draft' : 'Offline draft', 'save-state-pill--offline');
+          });
+      }, 900);
+    });
+  })();
+</script>
+{% endblock %}

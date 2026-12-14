@@ -1,0 +1,31 @@
+<div class="minute-stepper" data-minute-stepper>
+  <div class="minute-display-row">
+    <div class="minute-value-box">
+      <input
+        type="number"
+        name="{{ field.html_name }}"
+        id="{{ field.id_for_label }}"
+        value="{{ field.value|default:15 }}"
+        min="1"
+        max="1440"
+        step="1"
+        inputmode="numeric"
+        class="minute-number-input"
+        aria-label="Minutes practised"
+      >
+      <span class="type-meta">minutes</span>
+    </div>
+
+    <div class="stepper-controls" role="group" aria-label="Adjust minutes">
+      <button type="button" class="stepper-btn" data-step="-5" aria-label="Decrease by 5 minutes">-5</button>
+      <button type="button" class="stepper-btn" data-step="-1" aria-label="Decrease by 1 minute">-</button>
+      <button type="button" class="stepper-btn" data-step="1" aria-label="Increase by 1 minute">+</button>
+    </div>
+  </div>
+
+  <div class="chip-row" role="group" aria-label="Quick add minutes">
+    <button type="button" class="quick-add-chip" data-step="5">+5</button>
+    <button type="button" class="quick-add-chip" data-step="15">+15</button>
+    <button type="button" class="quick-add-chip" data-step="30">+30</button>
+  </div>
+</div>

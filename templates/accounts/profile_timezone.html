@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_onboarding %}Set Your Timezone{% else %}Profile &amp; Timezone{% endif %} — The Practice Ledger{% endblock %}
+
+{% block content %}
+<div class="ledger-stack-lg">
+  <div class="ledger-stack" style="gap: var(--space-2);">
+    <span class="type-meta">{% if is_onboarding %}Step 1 · Setup{% else %}Preferences{% endif %}</span>
+    <h1 class="type-screen">
+      {% if is_onboarding %}Anchor your calendar to your timezone.{% else %}Profile &amp; timezone.{% endif %}
+    </h1>
+    <p class="type-body">
+      "Today" is always calculated on the server in your chosen IANA timezone. Changing it later applies going forward without rewriting past dates.
+    </p>
+  </div>
+
+  <section class="ledger-card">
+    <form method="post" novalidate class="ledger-stack">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="notice-box notice-box--warning" role="alert">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="field-group">
+        <label class="field-label" for="{{ form.display_name.id_for_label }}">{{ form.display_name.label }}</label>
+        {{ form.display_name }}
+        {% if form.display_name.errors %}<div class="field-error">{{ form.display_name.errors }}</div>{% endif %}
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="{{ form.timezone.id_for_label }}">{{ form.timezone.label }}</label>
+        {{ form.timezone }}
+        {% if form.timezone.errors %}<div class="field-error">{{ form.timezone.errors }}</div>{% endif %}
+        <div class="chip-row" aria-label="Suggested timezones">
+          {% for tz in common_timezones %}
+            <button type="button" class="tz-chip" data-tz-pick="{{ tz }}">{{ tz }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">{{ form.completion_rule.label }}</span>
+        <div class="radio-list">
+          {{ form.completion_rule }}
+        </div>
+        {% if form.completion_rule.errors %}<div class="field-error">{{ form.completion_rule.errors }}</div>{% endif %}
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">{{ form.week_start_day.label }}</span>
+        <div class="radio-list">
+          {{ form.week_start_day }}
+        </div>
+        {% if form.week_start_day.errors %}<div class="field-error">{{ form.week_start_day.errors }}</div>{% endif %}
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="{{ form.reduced_motion_choice.id_for_label }}">{{ form.reduced_motion_choice.label }}</label>
+        {{ form.reduced_motion_choice }}
+      </div>
+
+      <button type="submit" class="btn btn--primary btn--expand">
+        {% if is_onboarding %}Confirm and enter ledger{% else %}Save preferences{% endif %}
+      </button>
+    </form>
+  </section>
+
+  <section class="ledger-card ledger-card--paper">
+    <form method="post" action="{% url 'accounts:signout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn--destructive">Sign out</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('[data-tz-pick]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var input = document.getElementById('{{ form.timezone.id_for_label }}');
+      if (input) {
+        input.value = button.getAttribute('data-tz-pick');
+        input.focus();
+      }
+    });
+  });
+</script>
+{% endblock %}
